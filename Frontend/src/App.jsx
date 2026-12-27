@@ -1,85 +1,110 @@
-import { useState, useEffect, useRef } from "react";
-import "./App.css";
-import ChatHeader from "./components/ChatHeader/ChatHeader";
-import MessageList from "./components/MessageList/MessageList";
-import Sidebar from "./components/Sidebar/Sidebar";
-import axios from "axios";
-import ChatInput from "./components/ChatInput/ChatInput";
+import { useEffect, useRef, useState } from 'react';
+import './App.css';
+import ChatHeader from './components/ChatHeader/ChatHeader';
+import MessageList from './components/MessageList/MessageList';
+import Sidebar from './components/Sidebar/Sidebar';
+import ChatInput from './components/ChatInput/ChatInput';
+import { api } from './services/api';
+import { useAuth } from './contexts/AuthContext';
 
-// Backend API URL: Vite reads VITE_ variables when the frontend is built.
-const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:3001";
-
-// aman godana acadami
 function App() {
   const [conversations, setConversations] = useState([]);
+  const [selectedConversationId, setSelectedConversationId] = useState(null);
+  const [messages, setMessages] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const lastMessageRef = useRef(null);
+  const { logout } = useAuth();
 
-  async function fetchConversations() {
-    try {
-      const { data } = await axios.get(
-        `${API_BASE_URL}/api/chat/conversations`,
-      );
-      setConversations(data.data);
-    } catch (error) {
-      console.log(error);
+  const fetchConversations = async () => {
+    const { data } = await api.get('/api/chat/conversations');
+    const list = data.data || [];
+    setConversations(list);
+  };
+
+  const selectConversation = async conversationId => {
+    setSelectedConversationId(conversationId);
+    const { data } = await api.get(`/api/chat/conversations/${conversationId}/messages`);
+    setMessages(data.data.messages || []);
+  };
+
+  const startNewChat = () => {
+    setSelectedConversationId(null);
+    setMessages([]);
+  };
+
+  const handleSubmit = async question => {
+    const normalized = question.trim();
+    if (!normalized) return;
+
+    let conversationId = selectedConversationId;
+    if (!conversationId) {
+      try {
+        setIsLoading(true);
+        const { data } = await api.post('/api/chat/conversations', { title: normalized.slice(0, 80), question: normalized });
+        conversationId = data.data.conversation.id;
+        setSelectedConversationId(conversationId);
+        setMessages([
+          data.data.userMessage,
+          data.data.assistantMessage,
+        ]);
+        await fetchConversations();
+        return;
+      } finally {
+        setIsLoading(false);
+      }
     }
-  }
 
-  async function handleSubmit(question) {
-    if (!question.trim()) {
-      return;
-    }
-
-    const tempQuestion = {
-      id: Date.now(),
-      content: question.trim(),
-      role: "user",
-    };
-    setConversations((prev) => [...prev, tempQuestion]);
-
+    setMessages(previous => [...previous, { id: `pending-${Date.now()}`, role: 'user', content: normalized }]);
     try {
       setIsLoading(true);
-      const { data } = await axios.post(
-        `${API_BASE_URL}/api/chat/conversations`,
-        {
-          question: question.trim(),
-        },
-      );
-
-      setConversations((prev) => [...prev, data?.data?.assistantConversation]);
-
-      // console.log(data.data);
+      const { data } = await api.post(`/api/chat/conversations/${conversationId}/messages`, { question: normalized });
+      setMessages(previous => [
+        ...previous.filter(message => !String(message.id).startsWith('pending-')),
+        data.data.userMessage,
+        data.data.assistantMessage,
+      ]);
+      await fetchConversations();
     } catch (error) {
-      console.log(error.message);
+      setMessages(previous => previous.filter(message => !String(message.id).startsWith('pending-')));
+      throw error;
     } finally {
       setIsLoading(false);
     }
-  }
+  };
 
   useEffect(() => {
-    fetchConversations();
+    // The API response updates state asynchronously after the initial mount.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchConversations().catch(() => {});
   }, []);
 
   useEffect(() => {
-    lastMessageRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [conversations, isLoading]);
+    lastMessageRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, isLoading]);
+
+  const handleLogout = () => {
+    setConversations([]);
+    setSelectedConversationId(null);
+    setMessages([]);
+    logout();
+  };
 
   return (
     <div className="app">
-      {/* Sidebardebar */}
-      <Sidebar />
+      <Sidebar
+        conversations={conversations}
+        selectedConversationId={selectedConversationId}
+        onCreateConversation={startNewChat}
+        onSelectConversation={selectConversation}
+        onLogout={handleLogout}
+      />
       <main className="chat">
-        {/* chatHeader */}
         <ChatHeader />
-        {/* messageList */}
         <MessageList
           lastMessageRef={lastMessageRef}
           isLoading={isLoading}
-          conversations={conversations}
+          conversations={messages}
         />
-        {/* ChatInput */}
         <ChatInput isLoading={isLoading} handleSubmit={handleSubmit} />
       </main>
     </div>

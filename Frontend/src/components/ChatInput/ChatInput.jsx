@@ -2,7 +2,7 @@ import { ArrowUp, Mic, Plus } from 'lucide-react'
 import style from './ChatInput.module.css'
 import { useState } from 'react'
 
-const ChatInput = ({handleSubmit}) => {
+const ChatInput = ({handleSubmit, isLoading}) => {
     const [input, setInput] = useState('');
 
     function submitHandler(e) {
@@ -24,14 +24,14 @@ const ChatInput = ({handleSubmit}) => {
           placeholder="Ask anything"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          // disabled={isLoading}
+            disabled={isLoading}
         />
         {input?.trim() ? (
-          <button type="submit" className={style.submitBtn}>
+          <button type="submit" className={style.submitBtn} disabled={isLoading}>
             <ArrowUp size={18} />
           </button>
         ) : (
-          <button type="submit" className={style.submitBtn}>
+          <button type="submit" className={style.submitBtn} disabled={isLoading}>
             <Mic size={20} />
           </button>
         )}

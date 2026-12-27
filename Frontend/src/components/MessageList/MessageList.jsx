@@ -12,7 +12,7 @@ const MessageList = ({ lastMessageRef, isLoading, conversations = [] }) => {
         conversations.map((msg) => (
           // <h1 key={msg.id || index} > {msg.role}</h1>
           <ChatMessage
-            key={msg.id || index}
+            key={msg.id}
             role={msg.role}
             content={msg.content}
           />

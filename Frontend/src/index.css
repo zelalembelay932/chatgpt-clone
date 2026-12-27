@@ -39,3 +39,11 @@ body {
   flex-direction: column;
   position: relative;
 }
+
+.auth-loading {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: #f7f7f8;
+  color: #202123;
+}
