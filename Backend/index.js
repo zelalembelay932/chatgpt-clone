@@ -11,7 +11,20 @@ const app = express();
 
 app.use(
     cors({
-        origin: process.env.FRONTEND_URL || 'http://localhost:5173'
+        origin(origin, callback) {
+            const configuredOrigins = (process.env.FRONTEND_URLS ||
+                process.env.FRONTEND_URL ||
+                'http://localhost:5173')
+                .split(',')
+                .map(value => value.trim())
+                .filter(Boolean);
+
+            if (!origin || configuredOrigins.includes(origin)) {
+                callback(null, true);
+                return;
+            }
+            callback(new Error('Origin is not allowed by CORS'));
+        }
     })
 )
 

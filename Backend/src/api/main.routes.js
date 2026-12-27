@@ -1,5 +1,6 @@
 import express from 'express'
 import chatRouter from './chat/chat.routes.js';
+import authRouter from './auth/auth.routes.js';
 // This router contains the endpoints that handle chat-related operations
 
 const mainRouter = express.Router();
@@ -18,6 +19,7 @@ const mainRouter = express.Router();
 
 //  /api/chat 
 mainRouter.use('/chat', chatRouter);
+mainRouter.use('/auth', authRouter);
 
 //  /api/admin
 // mainRouter.use('/admin', adminRouter)
